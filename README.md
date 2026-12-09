@@ -34,6 +34,13 @@ Cada juego guarda en el navegador las mejores estrellas (★★★) obtenidas.
 
 Al acertar se dice un elogio al azar (14 distintos); al equivocarse, una frase de ánimo (6); con 3, 5, 8 y 12 rondas seguidas sin errores, una frase de racha; y al terminar un juego, una de 3 frases finales. Nunca se repite la misma dos veces seguidas, y el texto en pantalla es la misma frase que se escucha. Las listas están en `SAY` dentro de `src/strings.ts`.
 
+
+## Edades
+
+Al abrir la app se elige la edad: **2 años** o **5 años** (se recuerda la última elegida y se puede cambiar con el botón de edad del menú).
+- **5 años:** todos los juegos de abajo.
+- **2 años:** juegos para los más chicos, en preparación. Se agregan en `TODDLER_GAMES` (`src/App.tsx`).
+
 ## Premios y efectos
 
 - **Efectos** (`src/lib/fx.ts`, `src/lib/sfx.ts`, `src/lib/juice.ts`): partículas, fuegos artificiales, papelitos y sonidos sintetizados. Cada acierto seguido sube el tono y agranda la explosión (racha 🔥).

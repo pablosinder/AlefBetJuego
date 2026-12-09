@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, ComponentType } from 'react';
-import { Lock, LogOut, Music, Play, RotateCcw, Star, VolumeX, X } from 'lucide-react';
+import { Lock, LogOut, Music, RotateCcw, Star, VolumeX, X } from 'lucide-react';
 import { t, SAY } from './strings';
 import { Stars } from './components/ui';
 import { loadProgress, resetProgress } from './lib/progress';
@@ -37,7 +37,7 @@ interface GameDef {
   glyph: string;
   color: string;
   edge: string;
-  section: 'letters' | 'sounds' | 'words';
+  section?: 'letters' | 'sounds' | 'words';
   Component: ComponentType<{ onBack: () => void }>;
 }
 
@@ -63,6 +63,31 @@ const GAMES: GameDef[] = [
   { id: 'parts', title: t.gPartsTitle, glyph: '📚', color: '#14b8c4', edge: '#0e8a93', section: 'words', Component: SpeechPartsGame },
 ];
 
+// Edades: todo lo hecho hasta ahora es para 5 años; los juegos de 2 años se agregan en TODDLER_GAMES.
+type Age = 2 | 5;
+const AGE_KEY = 'alefbet-age';
+const TODDLER_GAMES: GameDef[] = [];
+const GAMES_BY_AGE: Record<Age, GameDef[]> = { 2: TODDLER_GAMES, 5: GAMES };
+const AGES: { age: Age; emoji: string; color: string; edge: string }[] = [
+  { age: 2, emoji: '🧸', color: '#ff9ac6', edge: '#d9568f' },
+  { age: 5, emoji: '🎒', color: '#4f9dff', edge: '#2b66c4' },
+];
+function loadAge(): Age | null {
+  try {
+    const v = Number(localStorage.getItem(AGE_KEY));
+    return v === 2 || v === 5 ? v : null;
+  } catch {
+    return null;
+  }
+}
+function saveAge(a: Age) {
+  try {
+    localStorage.setItem(AGE_KEY, String(a));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 // El menú se ordena en tres grupos, para que no sea una lista larga.
 const SECTIONS: { id: GameDef['section']; title: string; emoji: string }[] = [
   { id: 'letters', title: t.secLetters, emoji: '🔤' },
@@ -85,6 +110,7 @@ export default function App() {
 
 function Screens() {
   const [started, setStarted] = useState(false);
+  const [age, setAge] = useState<Age>(() => loadAge() ?? 5);
   const [active, setActive] = useState<string | null>(null);
   const [progress, setProgress] = useState(loadProgress);
   const [parentOpen, setParentOpen] = useState(false);
@@ -99,7 +125,9 @@ function Screens() {
     setActive(null);
   };
 
-  const start = () => {
+  const start = (a: Age) => {
+    setAge(a);
+    saveAge(a);
     unlockAudio();
     preload(allPhrases().map((p) => p.text)); // ~1,5 MB: todas las voces listas sin demora
     enterFullscreen();
@@ -127,9 +155,10 @@ function Screens() {
     return () => music.want(false);
   }, [started, active]);
 
-  if (!started) return <StartScreen onStart={start} />;
+  if (!started) return <StartScreen onStart={start} lastAge={loadAge()} />;
 
-  const game = GAMES.find((g) => g.id === active);
+  const games = GAMES_BY_AGE[age];
+  const game = games.find((g) => g.id === active);
   if (game) {
     const { Component } = game;
     return <Component onBack={goMenu} />;
@@ -137,7 +166,49 @@ function Screens() {
 
   const totalStars = Object.values(progress).reduce((a, b) => a + b, 0);
   // Próximo juego sugerido: el primero que todavía no tiene las 3 estrellas.
-  const suggested = GAMES.find((g) => (progress[g.id] ?? 0) < 3)?.id;
+  const suggested = games.find((g) => (progress[g.id] ?? 0) < 3)?.id;
+  const ageInfo = AGES.find((x) => x.age === age)!;
+
+  const renderGrid = (list: GameDef[]) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {list.map((g, i) => {
+                const stars = progress[g.id] ?? 0;
+                const isNext = g.id === suggested;
+                return (
+                  <button
+                    key={g.id}
+                    onClick={() => {
+                      sfx.whoosh();
+                      setActive(g.id);
+                    }}
+                    className={`chunky card-shine anim-pop bg-white p-4 flex flex-col items-center gap-3 ${isNext ? 'card-next' : ''}`}
+                    style={{
+                      borderColor: isNext ? g.color : '#efe3cf',
+                      ['--chunk' as string]: isNext ? g.edge : '#eadcc3',
+                      ['--glow' as string]: g.color,
+                      animationDelay: `${i * 60}ms`,
+                    }}
+                  >
+                    <div
+                      className="glyph-bob relative w-24 h-24 sm:w-28 sm:h-28 rounded-3xl flex items-center justify-center text-6xl font-bold font-hebrew text-white"
+                      style={{
+                        background: `radial-gradient(circle at 28% 22%, rgba(255,255,255,0.55) 0 10%, rgba(255,255,255,0) 34%), ${g.color}`,
+                        boxShadow: `0 6px 0 ${g.edge}`,
+                        animationDelay: `${-i * 0.37}s`,
+                      }}
+                      aria-hidden
+                    >
+                      {g.glyph}
+                      {stars === 3 && <span className="absolute -top-3 -end-3 text-3xl anim-wiggle">👑</span>}
+                      {isNext && <span className="absolute -bottom-3 -start-3 text-3xl anim-tap-hint">👆</span>}
+                    </div>
+                    <div className="text-lg sm:text-xl font-bold text-center leading-tight">{g.title}</div>
+                    <Stars n={stars} size="w-6 h-6" />
+                  </button>
+                );
+              })}
+            </div>
+  );
 
   return (
     <div className="min-h-full">
@@ -145,9 +216,21 @@ function Screens() {
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Logo />
-            <h1 className="candy-text text-3xl sm:text-4xl tracking-tight truncate">{t.appTitle}</h1>
+            <h1 className="candy-text text-2xl sm:text-4xl tracking-tight truncate">{t.appTitle}</h1>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                stopAudio();
+                setStarted(false);
+              }}
+              aria-label={t.changeAge}
+              className="h-11 rounded-full flex items-center gap-1 px-3 border-2 text-white font-extrabold text-lg"
+              style={{ background: ageInfo.color, borderColor: ageInfo.edge }}
+            >
+              <span aria-hidden>{ageInfo.emoji}</span>
+              <span>{age}</span>
+            </button>
             <button
               onClick={() => setMusicOn(music.toggle())}
               aria-label={t.music}
@@ -196,51 +279,25 @@ function Screens() {
           </button>
         </div>
 
-        {SECTIONS.map((sec) => (
-          <section key={sec.id} className="mt-6">
-            <h2 className="flex items-center gap-2 text-2xl font-extrabold mb-3 opacity-80">
-              <span aria-hidden>{sec.emoji}</span> {sec.title}
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {GAMES.filter((g) => g.section === sec.id).map((g, i) => {
-                const stars = progress[g.id] ?? 0;
-                const isNext = g.id === suggested;
-                return (
-                  <button
-                    key={g.id}
-                    onClick={() => {
-                      sfx.whoosh();
-                      setActive(g.id);
-                    }}
-                    className={`chunky card-shine anim-pop bg-white p-4 flex flex-col items-center gap-3 ${isNext ? 'card-next' : ''}`}
-                    style={{
-                      borderColor: isNext ? g.color : '#efe3cf',
-                      ['--chunk' as string]: isNext ? g.edge : '#eadcc3',
-                      ['--glow' as string]: g.color,
-                      animationDelay: `${i * 60}ms`,
-                    }}
-                  >
-                    <div
-                      className="glyph-bob relative w-24 h-24 sm:w-28 sm:h-28 rounded-3xl flex items-center justify-center text-6xl font-bold font-hebrew text-white"
-                      style={{
-                        background: `radial-gradient(circle at 28% 22%, rgba(255,255,255,0.55) 0 10%, rgba(255,255,255,0) 34%), ${g.color}`,
-                        boxShadow: `0 6px 0 ${g.edge}`,
-                        animationDelay: `${-i * 0.37}s`,
-                      }}
-                      aria-hidden
-                    >
-                      {g.glyph}
-                      {stars === 3 && <span className="absolute -top-3 -end-3 text-3xl anim-wiggle">👑</span>}
-                      {isNext && <span className="absolute -bottom-3 -start-3 text-3xl anim-tap-hint">👆</span>}
-                    </div>
-                    <div className="text-lg sm:text-xl font-bold text-center leading-tight">{g.title}</div>
-                    <Stars n={stars} size="w-6 h-6" />
-                  </button>
-                );
-              })}
+        {games.length === 0 ? (
+          <div className="anim-pop mt-10 flex flex-col items-center gap-4 text-center">
+            <div className="text-8xl anim-floaty" aria-hidden>
+              {ageInfo.emoji}
             </div>
-          </section>
-        ))}
+            <p className="text-2xl font-extrabold">{t.comingSoon}</p>
+          </div>
+        ) : age === 5 ? (
+          SECTIONS.map((sec) => (
+            <section key={sec.id} className="mt-6">
+              <h2 className="flex items-center gap-2 text-2xl font-extrabold mb-3 opacity-80">
+                <span aria-hidden>{sec.emoji}</span> {sec.title}
+              </h2>
+              {renderGrid(games.filter((g) => g.section === sec.id))}
+            </section>
+          ))
+        ) : (
+          <div className="mt-6">{renderGrid(games)}</div>
+        )}
       </div>
       {albumOpen && <StickerAlbum onClose={() => setAlbumOpen(false)} />}
       {parentOpen && (
@@ -318,7 +375,7 @@ function ParentMenu({ onClose, onExit, onReset }: { onClose: () => void; onExit:
   );
 }
 
-function StartScreen({ onStart }: { onStart: () => void }) {
+function StartScreen({ onStart, lastAge }: { onStart: (a: Age) => void; lastAge: Age | null }) {
   const deco = ['⭐', '🎈', '💎', '🍭', '🌈', '🎁'];
   return (
     <div className="relative min-h-full flex flex-col items-center justify-center gap-8 p-6 text-center overflow-hidden">
@@ -344,22 +401,37 @@ function StartScreen({ onStart }: { onStart: () => void }) {
         <h1 className="candy-text text-6xl sm:text-7xl tracking-tight anim-title">{t.appTitle}</h1>
         <p className="text-xl font-semibold opacity-70 mt-3">{t.appSubtitle}</p>
       </div>
-      <div className="relative">
-        <span className="pulse-ring" aria-hidden />
-        <span className="pulse-ring" style={{ animationDelay: '0.9s' }} aria-hidden />
-        <button
-          onClick={onStart}
-          aria-label={t.start}
-          className="chunky anim-play relative w-44 h-44 sm:w-52 sm:h-52 rounded-full border-[#1f8f58] text-white flex flex-col items-center justify-center gap-1"
-          style={{
-            background:
-              'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.5) 0 9%, rgba(255,255,255,0) 32%), linear-gradient(160deg,#4fdc94,#1fa565)',
-            ['--chunk' as string]: '#1a7a4b',
-          }}
-        >
-          <Play className="w-20 h-20 fill-white -scale-x-100" />
-          <span className="text-xl font-bold">{t.start}</span>
-        </button>
+      <p className="text-2xl font-extrabold">{t.chooseAge}</p>
+      <div className="flex items-center justify-center gap-6 sm:gap-10" dir="rtl">
+        {AGES.map(({ age, emoji, color, edge }) => {
+          const last = lastAge === age;
+          return (
+            <div key={age} className="relative">
+              {last && (
+                <>
+                  <span className="pulse-ring" aria-hidden />
+                  <span className="pulse-ring" style={{ animationDelay: '0.9s' }} aria-hidden />
+                </>
+              )}
+              <button
+                onClick={() => onStart(age)}
+                aria-label={`${age} ${t.years}`}
+                className="chunky anim-play relative w-36 h-36 sm:w-48 sm:h-48 rounded-full text-white flex flex-col items-center justify-center"
+                style={{
+                  background: `radial-gradient(circle at 30% 22%, rgba(255,255,255,0.5) 0 9%, rgba(255,255,255,0) 32%), ${color}`,
+                  borderColor: edge,
+                  ['--chunk' as string]: edge,
+                }}
+              >
+                <span className="text-4xl sm:text-5xl" aria-hidden>
+                  {emoji}
+                </span>
+                <span className="text-6xl sm:text-7xl font-extrabold leading-none">{age}</span>
+                <span className="text-lg font-bold">{t.years}</span>
+              </button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
