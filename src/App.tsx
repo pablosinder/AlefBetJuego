@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, ComponentType } from 'react';
 import { Lock, LogOut, Music, RotateCcw, Star, VolumeX, X } from 'lucide-react';
-import { t, SAY } from './strings';
+import { t, SAY, TODDLER } from './strings';
 import { Stars } from './components/ui';
 import { loadProgress, resetProgress } from './lib/progress';
 import { preload, say, stopAudio, unlockAudio } from './lib/audio';
@@ -30,6 +30,12 @@ import SortGame from './games/SortGame';
 import GenderGame from './games/GenderGame';
 import ReadGame from './games/ReadGame';
 import MazeGame from './games/MazeGame';
+import { DiffGame, FewManyGame, HalfGame, OpenGame, SameGame, SizeGame, WholeGame } from './games/toddler/PickGames';
+import MazeGame2 from './games/toddler/MazeGame2';
+import CountGame from './games/toddler/CountGame';
+import FreeColorGame from './games/toddler/FreeColorGame';
+import TraceGame from './games/toddler/TraceGame';
+import NumberColorGame from './games/toddler/NumberColorGame';
 
 interface GameDef {
   id: string;
@@ -66,7 +72,21 @@ const GAMES: GameDef[] = [
 // Edades: todo lo hecho hasta ahora es para 5 años; los juegos de 2 años se agregan en TODDLER_GAMES.
 type Age = 2 | 5;
 const AGE_KEY = 'alefbet-age';
-const TODDLER_GAMES: GameDef[] = [];
+// Juegos de 2 años: salen del cuaderno de actividades (págs. 28–47), simplificados.
+const TODDLER_GAMES: GameDef[] = [
+  { id: 't-free', title: TODDLER.gFree, glyph: '🖍️', color: '#a855f7', edge: '#7e22ce', Component: FreeColorGame },
+  { id: 't-same', title: TODDLER.gSame, glyph: '👯', color: '#ec4899', edge: '#be185d', Component: SameGame },
+  { id: 't-size', title: TODDLER.gSize, glyph: '🐘', color: '#16a34a', edge: '#15803d', Component: SizeGame },
+  { id: 't-open', title: TODDLER.gOpen, glyph: '☂️', color: '#0d9488', edge: '#0f766e', Component: OpenGame },
+  { id: 't-few', title: TODDLER.gFew, glyph: '🥐', color: '#f59e0b', edge: '#b45309', Component: FewManyGame },
+  { id: 't-count', title: TODDLER.gCount, glyph: '🍬', color: '#eab308', edge: '#a16207', Component: CountGame },
+  { id: 't-half', title: TODDLER.gHalf, glyph: '🚌', color: '#f97316', edge: '#c2560c', Component: HalfGame },
+  { id: 't-whole', title: TODDLER.gWhole, glyph: '🧩', color: '#3b82f6', edge: '#1d4ed8', Component: WholeGame },
+  { id: 't-diff', title: TODDLER.gDiff, glyph: '🔍', color: '#8b5cf6', edge: '#6d28d9', Component: DiffGame },
+  { id: 't-trace', title: TODDLER.gTrace, glyph: '〰️', color: '#06b6d4', edge: '#0e7490', Component: TraceGame },
+  { id: 't-maze', title: TODDLER.gMaze, glyph: '🚒', color: '#ef4444', edge: '#b91c1c', Component: MazeGame2 },
+  { id: 't-numcolor', title: TODDLER.gNumColor, glyph: '🎨', color: '#14b86a', edge: '#0e8a4f', Component: NumberColorGame },
+];
 const GAMES_BY_AGE: Record<Age, GameDef[]> = { 2: TODDLER_GAMES, 5: GAMES };
 const AGES: { age: Age; emoji: string; color: string; edge: string }[] = [
   { age: 2, emoji: '🧸', color: '#ff9ac6', edge: '#d9568f' },

@@ -4,7 +4,7 @@ import { LETTERS, FINAL_LETTERS } from '../data/letters';
 import { WORDS } from '../data/words';
 import { PART_WORDS, SPEECH_PARTS } from '../data/speechParts';
 import { VOWELS } from '../lib/hebrew';
-import { SAY } from '../strings';
+import { SAY, TODDLER } from '../strings';
 import {
   COLORS,
   DAGESH_PAIRS,
@@ -76,6 +76,7 @@ export function allPhrases(): Phrase[] {
       SAY.pathAsk,
       SAY.pathLearn,
       ...SAY.gameTitles,
+      ...Object.values(TODDLER),
     ].map((text) => ({ text, kind: 'sentence' as const })),
   ];
   const seen = new Set<string>();
