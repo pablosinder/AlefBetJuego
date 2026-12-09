@@ -16,9 +16,40 @@ const ACCENT = '#14b86a';
 // Casi todas las hojas terminan con "צִבְעוּ לְפִי הַהוֹרָאוֹת": cada zona tiene una letra
 // y los crayones dicen qué color va con cada letra.
 export default function ColorGame({ onBack }: { onBack: () => void }) {
+  return (
+    <PaintByKey
+      id="color"
+      title={t.gColorTitle}
+      ask={t.colorAsk}
+      askSay={SAY.colorAsk}
+      pictures={PAINT_PICTURES}
+      nameOf={(l) => LETTER_BY_CHAR[l]?.name ?? l}
+      onBack={onBack}
+    />
+  );
+}
+
+/** Pintar por clave: cada zona tiene una letra (5 años) o un número (2 años). */
+export function PaintByKey({
+  id,
+  title,
+  ask,
+  askSay,
+  pictures: all,
+  nameOf,
+  onBack,
+}: {
+  id: string;
+  title: string;
+  ask: string;
+  askSay: string;
+  pictures: PaintPicture[];
+  nameOf: (label: string) => string;
+  onBack: () => void;
+}) {
   const [seed, setSeed] = useState(0);
-  const pictures = useMemo(() => sample(PAINT_PICTURES, TOTAL), [seed]); // eslint-disable-line react-hooks/exhaustive-deps
-  const q = useQuiz('color', TOTAL);
+  const pictures = useMemo(() => sample(all, TOTAL), [seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = useQuiz(id, TOTAL);
   const pic = pictures[q.round];
   const [brush, setBrush] = useState<string | null>(null); // clave de la zona elegida
   const [painted, setPainted] = useState<Set<number>>(new Set());
@@ -32,27 +63,27 @@ export default function ColorGame({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     setBrush(null);
     setPainted(new Set());
-    if (!q.done) void say(SAY.colorAsk);
+    if (!q.done) void say(askSay);
   }, [q.round, seed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (k: string) => {
     setBrush(k);
     sfx.tap();
     const info = pic.key[k];
-    void say(LETTER_BY_CHAR[info.letter].name, COLORS[info.color].name);
+    void say(nameOf(info.letter), COLORS[info.color].name);
   };
 
   const tapCell = (i: number) => {
     const k = cells[i];
     if (k === '.' || painted.has(i) || q.feedback === 'good') return;
     if (!brush) {
-      void say(SAY.colorAsk);
+      void say(askSay);
       return;
     }
     if (brush !== k) {
       setShake(i);
       setTimeout(() => setShake(null), 450);
-      q.bad(LETTER_BY_CHAR[pic.key[k].letter].name);
+      q.bad(nameOf(pic.key[k].letter));
       return;
     }
     const next = new Set(painted);
@@ -67,7 +98,7 @@ export default function ColorGame({ onBack }: { onBack: () => void }) {
 
   if (q.done) {
     return (
-      <GameShell title={t.gColorTitle} onBack={onBack} accent={ACCENT}>
+      <GameShell title={title} onBack={onBack} accent={ACCENT}>
         <EndScreen
           stars={q.stars}
           correct={q.correct}
@@ -83,10 +114,10 @@ export default function ColorGame({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <GameShell title={t.gColorTitle} onBack={onBack} accent={ACCENT} progress={{ current: q.round, total: TOTAL }}>
+    <GameShell title={title} onBack={onBack} accent={ACCENT} progress={{ current: q.round, total: TOTAL }}>
       <div className="flex items-center justify-center gap-2">
-        <p className="text-lg sm:text-xl font-semibold text-center">{t.colorAsk}</p>
-        <SpeakButton text={SAY.colorAsk} size="sm" />
+        <p className="text-lg sm:text-xl font-semibold text-center">{ask}</p>
+        <SpeakButton text={askSay} size="sm" />
       </div>
 
       <Feedback kind={q.feedback} id={q.fbId} text={q.feedbackText} />

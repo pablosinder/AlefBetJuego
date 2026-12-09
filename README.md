@@ -39,7 +39,22 @@ Al acertar se dice un elogio al azar (14 distintos); al equivocarse, una frase d
 
 Al abrir la app se elige la edad: **2 años** o **5 años** (se recuerda la última elegida y se puede cambiar con el botón de edad del menú).
 - **5 años:** todos los juegos de abajo.
-- **2 años:** juegos para los más chicos, en preparación. Se agregan en `TODDLER_GAMES` (`src/App.tsx`).
+- **2 años:** 12 juegos sacados del cuaderno *מוּכָנִים לְגַן הַיְלָדִים* (מוּשְׂגֵי יְסוֹד), simplificados: toques grandes, todo en voz alta y equivocarse solo hace temblar la tarjeta. Están en `src/games/toddler/` y se registran en `TODDLER_GAMES` (`src/App.tsx`).
+
+| Juego | Qué se hace | Páginas del cuaderno |
+|---|---|---|
+| **צְבִיעָה** | Pintar libre: elegir color y tocar las partes del dibujo | 5, 17, 28, 39 |
+| **זִהוּי תְּמוּנוֹת** | Encontrar el dibujo igual (desde la 4.ª ronda hay uno dado vuelta) | 11, 23, 35 |
+| **גָּדוֹל, קָטָן, בֵּינוֹנִי** | Tocar el grande, el chico o el mediano | 6, 21, 33, 43 |
+| **פָּתוּחַ וְסָגוּר** | Tocar el abierto o el cerrado (paraguas, libro, candado, ojos…) | 27, 42 |
+| **מְעַטִּים וְרַבִּים** | Tocar el grupo con muchos o con pocos | 8, 20 |
+| **סוֹפְרִים** | Tocar cada dibujo y la app cuenta en voz alta | 3, 15, 29, 40 |
+| **הַחֵצִי הַשֵּׁנִי** | Encontrar la otra mitad del dibujo | 12, 18, 30, 45 |
+| **תְּמוּנָה שְׁלֵמָה** | Elegir el cuarto que falta | 13, 25, 37, 47 |
+| **מְצְאוּ אֶת הַהֶבְדֵּל** | Tocar lo que cambió en la fila de abajo | 22, 34, 46 |
+| **הַשְׁלָמַת קַוִּים** | Pasar el dedo por la línea punteada | 4, 10, 24, 36 |
+| **מָבוֹךְ** | Llevar al personaje a su meta tocando o arrastrando | 9, 16, 32, 44 |
+| **מִסְפָּר לַצֶּבַע** | Pintar por número (1–3) | 7, 19, 31, 41 |
 
 ## Premios y efectos
 
